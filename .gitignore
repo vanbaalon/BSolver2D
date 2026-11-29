@@ -38,3 +38,32 @@ CLAUDE.md
 
 # Dropbox conflict artefacts — never let these enter the repo
 *conflicted copy*
+
+# Development material kept out of the public repo (archived locally)
+Tests/
+Scripts/
+tmp_wbs/
+tmp/
+*.bak
+*.bak-*
+*-before-*
+*.wlt
+*.csv
+*.png
+J2NormIntegral.wb
+J3NormIntegral.wb
+Docs/to_implement.md
+Docs/performance*
+Docs/*.json
+.github/
+cpp/*_test.cpp
+cpp/*_test
+
+# LaTeX build artefacts
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.toc
+*.synctex.gz
