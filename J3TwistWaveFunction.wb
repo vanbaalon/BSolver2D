@@ -1,0 +1,128 @@
+{
+ "cells": [
+  {
+   "kind": 1,
+   "value": "# Twisted $J=3$ wavefunction: derivation and code generation\n\nThis notebook derives the twisted three-site coordinate system from the transfer\nmatrix and **generates** `cpp/j3twist_operators.hpp`.  Re-run it end to end to\nregenerate that header; never edit the header by hand.\n\nAt nonzero twist $g=\\mathrm{diag}(\\lambda,\\lambda^{-1})$ only the dilatation Ward\nidentity survives, so the three coordinates reduce to **two** invariants\n$y_a=z_a/z_3$ with $X=z_3^{d}F(y_1,y_2)$, $d=-h-\\sum_a s_a$.  The $u^1$ and $u^0$\ncoefficients of $T(u)X=t(u)X$ give two commuting operators (orders 2 and 3) and\ntwo free charges $a_0,a_1$; their common solution space is holonomic of **rank 6**.\n\nGenerators are the project's own (`ansatz5_notes.tex` §1), NOT the textbook ones:\n$S^z=-z\\partial_z-s$, $S^+=\\partial_z$, $S^-=-z^2\\partial_z-2sz$.",
+   "languageId": "markdown",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 1,
+   "value": "## 1. Transfer matrix $T(u)=\\mathrm{tr}[g\\,L_1L_2L_3]$",
+   "languageId": "markdown",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "ClearAll[\"j3`*\"];\nj3`vars = {j3`z1, j3`z2, j3`z3};\nj3`sp = {j3`s1, j3`s2, j3`s3};\nj3`th = {j3`t1, j3`t2, j3`t3};\nj3`SZ[a_][X_] := -j3`vars[[a]] D[X, j3`vars[[a]]] - j3`sp[[a]] X;\nj3`SP[a_][X_] := D[X, j3`vars[[a]]];\nj3`SM[a_][X_] := -j3`vars[[a]]^2 D[X, j3`vars[[a]]] - 2 j3`sp[[a]] j3`vars[[a]] X;\nj3`Lap[a_, W_List] := Module[{xa = j3`u - j3`th[[a]]},\n   {xa W[[1]] - I j3`SZ[a][W[[1]]] - I j3`SP[a][W[[2]]],\n    -I j3`SM[a][W[[1]]] + xa W[[2]] + I j3`SZ[a][W[[2]]]}];\nj3`Mcol[j_, X_] := j3`Lap[1, j3`Lap[2, j3`Lap[3, If[j === 1, {X, 0}, {0, X}]]]];\nj3`TX[X_] := Module[{c1 = j3`Mcol[1, X], c2 = j3`Mcol[2, X]},\n   j3`lam c1[[1]] + (1/j3`lam) c2[[2]]];\nj3`gen = j3`TX[j3`XX[j3`z1, j3`z2, j3`z3]];\nj3`cl = CoefficientList[Expand[j3`gen], j3`u];\nLength[j3`cl]",
+   "languageId": "wolfram",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 1,
+   "value": "## 2. Reduction to $F(y_1,y_2)$\n\nThe $u^3$ coefficient is $2\\cos\\phi$ and the $u^2$ coefficient collapses to\n$a_2 = 2h\\sin\\phi - 2\\cos\\phi\\sum_a\\theta_a$ precisely when the homogeneity degree\nis $d=-h-\\sum_a s_a$ — that check fixes $d$.",
+   "languageId": "markdown",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "j3`dd = -j3`h - (j3`s1 + j3`s2 + j3`s3);\nj3`red[expr_] := Module[{e},\n   e = expr /. j3`XX -> Function[{p, q, r}, r^j3`dd j3`F[p/r, q/r]];\n   e = Expand[e /. {j3`z1 -> j3`y1 j3`z3, j3`z2 -> j3`y2 j3`z3}];\n   Simplify[e/j3`z3^j3`dd]];\n(* Ward identity check: the u^2 coefficient must be a multiple of F *)\nSimplify[j3`red[j3`cl[[3]]] /. j3`lam -> Exp[I j3`phi]]",
+   "languageId": "wolfram",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "j3`Op1L = Together[j3`red[j3`cl[[2]]]];   (* u^1 : order 2 *)\nj3`Op0L = Together[j3`red[j3`cl[[1]]]];   (* u^0 : order 3 *)\n{Union[Cases[j3`Op1L, Derivative[a_, b_][j3`F][__] :> {a, b}, Infinity]],\n Union[Cases[j3`Op0L, Derivative[a_, b_][j3`F][__] :> {a, b}, Infinity]]}",
+   "languageId": "wolfram",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 1,
+   "value": "## 3. Holonomic rank\n\nCount the free Taylor coefficients at a generic point: the answer is **6**,\nstable in the truncation order.",
+   "languageId": "markdown",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "j3`parQ = {j3`s1 -> 1/4, j3`s2 -> 1/4, j3`s3 -> 1/4, j3`t1 -> 0, j3`t2 -> 0, j3`t3 -> 0};\nj3`par = Join[{j3`lam -> 2, j3`h -> 3/5}, j3`parQ];\nj3`P1 = Numerator[Together[j3`Op1L /. j3`par]];\nj3`P0 = Numerator[Together[j3`Op0L /. j3`par]];\nj3`den1 = Denominator[Together[j3`Op1L /. j3`par]];\nj3`den0 = Denominator[Together[j3`Op0L /. j3`par]];\nj3`rk[N_, p1_, p2_, a1_, a0_] := Module[{ser, e1, e0, l1, l0, eqs, cs, mat},\n   cs = Flatten[Table[j3`c[m, n], {m, 0, N}, {n, 0, N - m}]];\n   ser = Function[{p, q}, Sum[j3`c[m, n] (p - p1)^m (q - p2)^n, {m, 0, N}, {n, 0, N - m}]];\n   e1 = Expand[((j3`P1 - a1 j3`den1 j3`F[j3`y1, j3`y2]) /. j3`F -> ser) /. {j3`y1 -> j3`Y1 + p1, j3`y2 -> j3`Y2 + p2}];\n   e0 = Expand[((j3`P0 - a0 j3`den0 j3`F[j3`y1, j3`y2]) /. j3`F -> ser) /. {j3`y1 -> j3`Y1 + p1, j3`y2 -> j3`Y2 + p2}];\n   l1 = CoefficientList[e1, {j3`Y1, j3`Y2}]; l0 = CoefficientList[e0, {j3`Y1, j3`Y2}];\n   eqs = Join[\n     Flatten[Table[If[j + 1 <= Length[l1] && k + 1 <= Length[l1[[j + 1]]], l1[[j + 1, k + 1]], 0], {j, 0, N - 2}, {k, 0, N - 2 - j}]],\n     Flatten[Table[If[j + 1 <= Length[l0] && k + 1 <= Length[l0[[j + 1]]], l0[[j + 1, k + 1]], 0], {j, 0, N - 3}, {k, 0, N - 3 - j}]]];\n   mat = Normal[CoefficientArrays[eqs, cs][[2]]];\n   Length[cs] - MatrixRank[mat]];\nTable[j3`rk[N, 7/13, 3/11, 5/7, 2/9], {N, 4, 8}]",
+   "languageId": "wolfram",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 1,
+   "value": "## 4. Pfaffian form and the singular divisor\n\nWith the standard monomials $v=(F,F_1,F_2,F_{11},F_{12},F_{111})$ the nine\nrelations $\\{E_1,\\partial_1E_1,\\partial_2E_1,\\partial_{11}E_1,\\partial_{12}E_1,\n\\partial_{22}E_1,E_0,\\partial_1E_0,\\partial_2E_0\\}$ determine the nine\nnon-standard monomials of order $\\le 4$, giving $\\partial_i v = A_i v$.\n$\\det MA$ factorises into the eight affine divisor components plus one\n**apparent** conic coming from the choice of standard monomials.",
+   "languageId": "markdown",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "j3`toM = Derivative[i_, j_][j3`F][j3`y1, j3`y2] :> j3`m[i, j];\nj3`stdList = {j3`m[0,0], j3`m[1,0], j3`m[0,1], j3`m[2,0], j3`m[1,1], j3`m[3,0]};\nj3`allmon = Flatten[Table[j3`m[i, k], {i, 0, 4}, {k, 0, 4 - i}]];\nj3`nonstdList = Complement[j3`allmon, j3`stdList];\nj3`mkPfaff[op1_, op0_] := Module[{E1, E0, rels, relsM, cf},\n   E1 = Numerator[Together[op1 - j3`a1 j3`F[j3`y1, j3`y2]]];\n   E0 = Numerator[Together[op0 - j3`a0 j3`F[j3`y1, j3`y2]]];\n   rels = {E1, D[E1, j3`y1], D[E1, j3`y2], D[E1, {j3`y1, 2}], D[E1, j3`y1, j3`y2],\n           D[E1, {j3`y2, 2}], E0, D[E0, j3`y1], D[E0, j3`y2]};\n   relsM = (rels /. j3`toM) /. j3`F[j3`y1, j3`y2] -> j3`m[0, 0];\n   cf = Normal[CoefficientArrays[relsM, Join[j3`nonstdList, j3`stdList]][[2]]];\n   {cf[[All, 1 ;; 9]], cf[[All, 10 ;; 15]]}];\nj3`hol = j3`mkPfaff[j3`Op1L, j3`Op0L];\nFactor[Det[j3`hol[[1]] /. j3`parQ]]",
+   "languageId": "wolfram",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 1,
+   "value": "## 5. The hatting rule\n\nThe hatted (conjugated dotted) system is the **same** operator family:\n\n$$\\overline{\\mathrm{Op}_{u^1}}(\\theta)=\\mathrm{Op}_{u^1}(-\\theta),\\qquad\n  \\overline{\\mathrm{Op}_{u^0}}(\\theta)=-\\mathrm{Op}_{u^0}(-\\theta),$$\n\nso $\\hat\\lambda=\\overline{\\dot\\lambda}$, $\\hat h=\\overline{\\dot h}$,\n$\\hat\\theta_a=-\\overline{\\dot\\theta_a}$, $\\hat a_1=\\overline{\\dot a_1}$ and\n$\\hat a_0=-\\overline{\\dot a_0}$ — the extra minus being the odd parity of the\ncubic charge, as in `wavefun_j3_solver`.  Both cells below must return `0`.",
+   "languageId": "markdown",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "j3`conjExpr[e_] := Expand[e] /. Complex[re_, im_] :> re - I im;\nj3`flip = {j3`t1 -> -j3`t1, j3`t2 -> -j3`t2, j3`t3 -> -j3`t3};\n{Simplify[j3`conjExpr[j3`Op1L] - (j3`Op1L /. j3`flip)],\n Simplify[j3`conjExpr[j3`Op0L] + (j3`Op0L /. j3`flip)]}",
+   "languageId": "wolfram",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 1,
+   "value": "## 6. Code generation → `cpp/j3twist_operators.hpp`\n\nEach term is flattened to\n`{di, dj, p, q, {exponents of lam,h,s1,s2,s3,t1,t2,t3,a0,a1}, reNum, reDen, imNum, imDen}`,\nmeaning `coeff * y1^p y2^q * d^{di+dj}F`.  Both operators are multiplied by\n`lam` to clear the only denominator.",
+   "languageId": "markdown",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "j3`W1 = Expand[Numerator[Together[j3`Op1L - j3`a1 j3`F[j3`y1, j3`y2]]]];\nj3`W0 = Expand[Numerator[Together[j3`Op0L - j3`a0 j3`F[j3`y1, j3`y2]]]];\nj3`pars = {j3`lam, j3`h, j3`s1, j3`s2, j3`s3, j3`t1, j3`t2, j3`t3, j3`a0, j3`a1};\nj3`termList[W_] := Module[{monsL},\n   monsL = Prepend[Union[Cases[W, Derivative[a_, b_][j3`F][__] :> {a, b}, Infinity]], {0, 0}];\n   Table[{mm, CoefficientRules[Coefficient[W,\n       If[mm === {0, 0}, j3`F[j3`y1, j3`y2],\n          Derivative[mm[[1]], mm[[2]]][j3`F][j3`y1, j3`y2]]], {j3`y1, j3`y2}]}, {mm, monsL}]];\nj3`flatten2[T_] := Flatten[Table[Table[Module[{pq = rl[[1]], cr},\n       cr = CoefficientRules[Expand[rl[[2]]], j3`pars];\n       Table[{ent[[1, 1]], ent[[1, 2]], pq[[1]], pq[[2]], u[[1]],\n              Numerator[Re[u[[2]]]], Denominator[Re[u[[2]]]],\n              Numerator[Im[u[[2]]]], Denominator[Im[u[[2]]]]}, {u, cr}]],\n     {rl, ent[[2]]}], {ent, T}], 2];\nj3`F1 = j3`flatten2[j3`termList[j3`W1]];\nj3`F0 = j3`flatten2[j3`termList[j3`W0]];\n{Length[j3`F1], Length[j3`F0]}   (* 101 and 243 *)",
+   "languageId": "wolfram",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "j3`cline[e_] := \"{\" <> ToString[e[[1]]] <> \",\" <> ToString[e[[2]]] <> \",\" <>\n  ToString[e[[3]]] <> \",\" <> ToString[e[[4]]] <> \",{\" <>\n  StringRiffle[ToString /@ e[[5]], \",\"] <> \"},\" <>\n  StringRiffle[ToString /@ e[[6 ;; 9]], \",\"] <> \"}\";\nj3`hdr = StringJoin[\n   \"/* j3twist_operators.hpp -- GENERATED by the J=3 twisted-wavefunction derivation\\n\",\n   \" * (Wolfram, from T(u)=tr[g L1 L2 L3] with S^z=-z d_z - s, S^+=d_z, S^-=-z^2 d_z - 2 s z).\\n\",\n   \" * X = z3^d F(y1,y2), y_a = z_a/z_3, d = -h - (s1+s2+s3).\\n\",\n   \" * Two reduced operators (the u^1 and u^0 coefficients of the eigenvalue equation),\\n\",\n   \" * each multiplied by lam to clear the 1/lam denominator:\\n\",\n   \" *   E1 = lam*(Op_{u^1} - a1 F) = 0,   E0 = lam*(Op_{u^0} - a0 F) = 0.\\n\",\n   \" * Term layout: {di, dj, p, q, {e_lam,e_h,e_s1,e_s2,e_s3,e_t1,e_t2,e_t3,e_a0,e_a1},\\n\",\n   \" *               reNum, reDen, imNum, imDen}\\n\",\n   \" * meaning  coeff * y1^p y2^q * d^{di+dj}F/dy1^{di} dy2^{dj},\\n\",\n   \" * coeff = (reNum/reDen + i imNum/imDen) * prod(params^e).\\n\",\n   \" * DO NOT EDIT BY HAND.  Regenerate from J3TwistWaveFunction.wb.\\n */\\n\",\n   \"#pragma once\\n#include <array>\\n\\nstruct J3TwistTerm {\\n  int di, dj, p, q;\\n  std::array<int,10> e;\\n  long reNum, reDen, imNum, imDen;\\n};\\n\\n\",\n   \"static const J3TwistTerm kJ3TwistE1[] = {\\n  \",\n   StringRiffle[j3`cline /@ j3`F1, \",\\n  \"], \"\\n};\\n\\n\",\n   \"static const J3TwistTerm kJ3TwistE0[] = {\\n  \",\n   StringRiffle[j3`cline /@ j3`F0, \",\\n  \"], \"\\n};\\n\\n\",\n   \"static const int kJ3TwistE1Count = \", ToString[Length[j3`F1]], \";\\n\",\n   \"static const int kJ3TwistE0Count = \", ToString[Length[j3`F0]], \";\\n\"];\nExport[FileNameJoin[{NotebookDirectory[], \"cpp\", \"j3twist_operators.hpp\"}], j3`hdr, \"Text\"]",
+   "languageId": "wolfram",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 1,
+   "value": "## 7. Verification\n\nThe C++ backend is checked against this derivation by `wavefun_j3twist_solver`\ndebug mode `9` (`MA`, `MB` and `S_0` at a point), and the physics by\n`Tests/J3TwistWaveFunction.wlt`.  Reference state $\\phi=7/10$, $h=\\dot h=3/5$,\n$s=1/4$, $\\theta=0$, $S=0$: coordinate single-valuedness and the QSC gluing\ngive the same charges to $1.8\\times10^{-21}$ ($a_0$) and $1.6\\times10^{-19}$ ($a_1$).",
+   "languageId": "markdown",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "Get[FileNameJoin[{NotebookDirectory[], \"BSolver2D.wl\"}]];\nj3`qsc = {-0.01487413210922453873520627653926782175,\n          -0.23533858419544265727342571748247026478,\n           0.01487413210922453873520627653926782175,\n          -0.23533858419544265727342571748247026478};\nj3`dat = J3TwistWaveFunctionData[j3`qsc, 7/10, 3/5];\nGrid[{{\"RelativeResidual\", j3`dat[\"RelativeResidual\"]},\n      {\"C Hermitian?\", Max[Abs[j3`dat[\"C\"] - ConjugateTranspose[j3`dat[\"C\"]]]]},\n      {\"PairingDiagonal\", N[j3`dat[\"PairingDiagonal\"], 8]}}, Frame -> All]",
+   "languageId": "wolfram",
+   "outputs": [],
+   "metadata": {}
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "language": "wolfram"
+  }
+ }
+}

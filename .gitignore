@@ -1,0 +1,40 @@
+# Compiled binary
+cpp/baxter_solver
+cpp/wavefun_solver
+cpp/wavefun_j3_solver
+cpp/wavefun_j3twist_solver
+cpp/norm_quadrature_test
+cpp/baxter_core_test
+
+# Python benchmark bytecode
+__pycache__/
+
+# Prototype / scratch notebooks
+proto.wb
+proto2.wb
+
+# Editor / IDE
+.vscode/
+.DS_Store
+
+# Notebook runtime artefacts
+img/
+Temporary Docs/
+
+# Miscellaneous images used during development
+image.png
+image-1.png
+
+# Testing wbs
+temp_wbs/
+
+# Vendored Boost headers (fetched locally, not tracked)
+cpp/third_party/
+
+# Agent instructions and local agent state (never publish)
+CLAUDE.md
+**/CLAUDE.md
+.claude/
+
+# Dropbox conflict artefacts — never let these enter the repo
+*conflicted copy*

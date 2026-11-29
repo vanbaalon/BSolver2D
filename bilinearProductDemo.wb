@@ -1,0 +1,220 @@
+{
+ "cells": [
+  {
+   "kind": 1,
+   "value": "# `bilinearProduct` — Measure, Q-orientation, and Pole Demo\n\nThis notebook demonstrates the zeta-regularized Q-bilinear of two `BaxterSolution`s on the same chain.\n\nThe options are independent:\n\n- `\"measure\" -> \"down\" | \"up\"` chooses $\\mu^\\downarrow_{\\rm seed}$ or $\\mu^\\uparrow_{\\rm seed}$;\n- `\"qs\" -> \"downup\" | \"updown\"` chooses $q_A^\\downarrow q_B^\\uparrow$ or $q_A^\\uparrow q_B^\\downarrow$;\n- `\"poles\" -> \"down\" | \"up\" | \"sum\" | \"difference\"` chooses the pole contribution.\n\nThe defaults are `\"measure\" -> \"down\"`, `\"qs\" -> \"downup\"`, and `\"poles\" -> \"sum\"`. Divergent tails are defined by\n\n$$\\sum_{n=m}^{\\infty} e^{i n\\phi}n^\\delta=e^{i m\\phi}\\Phi(e^{i\\phi},-\\delta,m),$$\n\nwhere $\\Phi$ is the Lerch transcendent.\n\nAt zero effective phase, power tails use\n$\\zeta(-\\delta,m)$. The harmonic case $\\delta=-1$ has an additive\nscheme ambiguity and is returned explicitly as `FromHarmonicTail[data]`.\nThe selected finite part is `data[\"Contribution\"]`; the general scheme is\n`data[\"Contribution\"] + C data[\"AnomalyCoefficient\"]`.",
+   "languageId": "markdown",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 1,
+   "value": "## Numerically Compute the Bilinears",
+   "languageId": "markdown",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "Get[FileNameJoin[{NotebookDirectory[], \"BSolver2D.wl\"}]];",
+   "languageId": "wolfram",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "(*Fix the twist of the chains*)\nϕA = 1 / 10;\nϕB = 1 / 20;\n\n(*Fix the conformal dimensions*)\nhA = 1/20;\nhB = 1/10;\n\n(*Fix the J=1 chain with spin s=1/4*)\nchain = BaxterChain[1, {0}, {1 / 4}];\n\nClearAll[sol];\nsol[ϕ_,h_] := sol[ϕ,h] = BaxterSolution[chain, ϕ, {h, h}, {}, 20, 200, 50];\n\n(*build 4 solutions*)\nsol[ϕA, hA];\nsol[-ϕA, hA];\nsol[ϕB, hB];\nsol[-ϕB, hB];",
+   "languageId": "wolfram",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 1,
+   "value": "## Independent options\n\n`\"measure\"` selects only the seed measure. `\"qs\" -> \"downup\"` uses $q_A^\\downarrow q_B^\\uparrow$ for either measure, while `\"qs\" -> \"updown\"` uses $q_A^\\uparrow q_B^\\downarrow$ for either measure. `\"poles\"` selects `\"down\"`, `\"up\"`, `\"sum\"`, or `\"difference\"`; difference means upper minus lower.",
+   "languageId": "markdown",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "demoA = sol[ϕA, hA];\ndemoB = sol[ϕB, hB];\n\n(* mu^down with qA^down qB^up *)\nbDownLHP = bilinearProduct[demoA, demoB, 1,\n  \"measure\" -> \"down\", \"qs\" -> \"downup\", \"poles\" -> \"down\"];\nbDownUHP = bilinearProduct[demoA, demoB, 1,\n  \"measure\" -> \"down\", \"qs\" -> \"downup\", \"poles\" -> \"up\"];\nbDownSum = bilinearProduct[demoA, demoB, 1,\n  \"measure\" -> \"down\", \"qs\" -> \"downup\", \"poles\" -> \"sum\"];\nbDownDifference = bilinearProduct[demoA, demoB, 1,\n  \"measure\" -> \"down\", \"qs\" -> \"downup\", \"poles\" -> \"difference\"];\n\n(* Independent choice: mu^up with qA^up qB^down *)\nbUpLHP = bilinearProduct[demoA, demoB, 1,\n  \"measure\" -> \"up\", \"qs\" -> \"updown\", \"poles\" -> \"down\"];\nbUpUHP = bilinearProduct[demoA, demoB, 1,\n  \"measure\" -> \"up\", \"qs\" -> \"updown\", \"poles\" -> \"up\"];\nbUpSum = bilinearProduct[demoA, demoB, 1,\n  \"measure\" -> \"up\", \"qs\" -> \"updown\", \"poles\" -> \"sum\"];\nbUpDifference = bilinearProduct[demoA, demoB, 1,\n  \"measure\" -> \"up\", \"qs\" -> \"updown\", \"poles\" -> \"difference\"];",
+   "languageId": "wolfram",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "(* Algebraic consistency of the pole selector *)\nselectorChecks = <|\n  \"down measure: sum\" -> Max[Abs[bDownSum - (bDownLHP + bDownUHP)]],\n  \"down measure: difference\" -> Max[Abs[bDownDifference - (bDownUHP - bDownLHP)]],\n  \"up measure: sum\" -> Max[Abs[bUpSum - (bUpLHP + bUpUHP)]],\n  \"up measure: difference\" -> Max[Abs[bUpDifference - (bUpUHP - bUpLHP)]]\n|>;\n\nselectorChecks",
+   "languageId": "wolfram",
+   "outputs": [
+    {
+     "items": [
+      {
+       "data": "<div class=\"wl-output-block\"><div class=\"wl-output-header\" style=\"display:flex;align-items:center;gap:6px;width:100%;min-height:22px;\" data-session-epoch=\"436731\" data-output-id=\"14\" data-out-n=\"144\" data-sub-idx=\"2\" data-output-format=\"WLLatex\" data-output-is-graphics=\"0\" data-cell-idx=\"6\" data-sub-start=\"8\" data-sub-end=\"8\"><span style=\"font-size:10px;color:#888;margin-right:8px;\">Out[144]=</span></div><div class=\"wl-output-content\"><div class=\"vscode-wolfram-wllatex-prerendered\" data-page-width-em=\"37\" data-line-broken=\"1\" data-latex-b64=\"XGJlZ2lue2FsaWduZWR9CiAgJlxsYW5nbGVcIVxsdmVydCBcdGV4dHtkb3duIG1lYXN1cmU6IHN1bX1cdG8gMC5cdGltZXMgMTBeey00N30sXHRleHR7ZG93biBtZWFzdXJlOiBkaWZmZXJlbmNlfVx0byAwLlx0aW1lcyAxMF57LTQ3fSBcXAogICYsXHRleHR7dXAgbWVhc3VyZTogc3VtfVx0byAwLlx0aW1lcyAxMF57LTQ2fSxcdGV4dHt1cCBtZWFzdXJlOiBkaWZmZXJlbmNlfVx0byAwLlx0aW1lcyAxMF57LTQ2fVxydmVydFwhXHJhbmdsZQpcZW5ke2FsaWduZWR9\"><span class=\"katex-display\"><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:3.0482em;vertical-align:-1.2741em;\"></span><span class=\"mord\"><span class=\"mtable\"><span class=\"col-align-r\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.7741em;\"><span style=\"top:-3.7741em;\"><span class=\"pstrut\" style=\"height:2.8641em;\"></span><span class=\"mord\"></span></span><span style=\"top:-2.25em;\"><span class=\"pstrut\" style=\"height:2.8641em;\"></span><span class=\"mord\"></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.2741em;\"><span></span></span></span></span></span><span class=\"col-align-l\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.7741em;\"><span style=\"top:-3.91em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\"></span><span class=\"mopen\">⟨</span><span class=\"mspace\" style=\"margin-right:-0.1667em;\"></span><span class=\"mopen\">∣</span><span class=\"mord text\"><span class=\"mord\">down measure: sum</span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">→</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mord\">0.</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mord\">1</span><span class=\"mord\"><span class=\"mord\">0</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8641em;\"><span style=\"top:-3.113em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mtight\">47</span></span></span></span></span></span></span></span></span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord text\"><span class=\"mord\">down measure: difference</span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">→</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mord\">0.</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mord\">1</span><span class=\"mord\"><span class=\"mord\">0</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8641em;\"><span style=\"top:-3.113em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mtight\">47</span></span></span></span></span></span></span></span></span></span></span><span style=\"top:-2.3859em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\"></span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord text\"><span class=\"mord\">up measure: sum</span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">→</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mord\">0.</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mord\">1</span><span class=\"mord\"><span class=\"mord\">0</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8641em;\"><span style=\"top:-3.113em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mtight\">46</span></span></span></span></span></span></span></span></span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord text\"><span class=\"mord\">up measure: difference</span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">→</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mord\">0.</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mord\">1</span><span class=\"mord\"><span class=\"mord\">0</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8641em;\"><span style=\"top:-3.113em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mtight\">46</span></span></span></span></span></span></span></span></span><span class=\"mclose\">∣</span><span class=\"mspace\" style=\"margin-right:-0.1667em;\"></span><span class=\"mclose\">⟩</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.2741em;\"><span></span></span></span></span></span></span></span></span></span></span></span></div></div></div>",
+       "mime": "x-application/wolfram-language-html"
+      },
+      {
+       "data": "Out[144]= \\begin{aligned}\n  &\\langle\\!\\lvert \\text{down measure: sum}\\to 0.\\times 10^{-47},\\text{down measure: difference}\\to 0.\\times 10^{-47} \\\\\n  &,\\text{up measure: sum}\\to 0.\\times 10^{-46},\\text{up measure: difference}\\to 0.\\times 10^{-46}\\rvert\\!\\rangle\n\\end{aligned}",
+       "mime": "text/plain"
+      }
+     ],
+     "id": "3945b9cc-bffc-43ad-8582-73bfde7da8b2"
+    }
+   ],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "(* Error estimate works with every selection *)\nbUpData = Quiet[bilinearProduct[demoA, demoB, 1,\n  \"measure\" -> \"up\", \"poles\" -> \"sum\",\n  \"ErrorEstimate\" -> True], bilinearProduct::tailaccuracy];\n\n(* Equal twists plus a u insertion produce a zero-phase 1/n tail.\n   Keep its finite-part ambiguity explicit. *)\nbHarmonic = bilinearProduct[demoA, demoA, 1, \"insertion\" -> 1];\nharmonicTags = Cases[bHarmonic, _FromHarmonicTail, Infinity];\nharmonicFinitePartOK = AllTrue[harmonicTags,\n  Function[tag, With[{d = tag[[1]]},\n    Chop[d[\"Contribution\"] +\n      d[\"AnomalyCoefficient\"] PolyGamma[0, d[\"LowerLimit\"]], 10^-25] == 0]]];\n\n<|\n  \"Error\" -> bUpData[\"Error\"],\n  \"nCut\" -> bUpData[\"nCut\"],\n  \"nCutAlt\" -> bUpData[\"nCutAlt\"],\n  \"harmonic anomaly tags\" -> Length[harmonicTags],\n  \"Contribution = -AnomalyCoefficient PolyGamma[0,m]\" -> harmonicFinitePartOK\n|>",
+   "languageId": "wolfram",
+   "outputs": [
+    {
+     "items": [
+      {
+       "data": "<div class=\"wl-output-block\"><div class=\"wl-output-header\" style=\"display:flex;align-items:center;gap:6px;width:100%;min-height:22px;\" data-session-epoch=\"436731\" data-output-id=\"15\" data-out-n=\"149\" data-sub-idx=\"6\" data-output-format=\"WLLatex\" data-output-is-graphics=\"0\" data-cell-idx=\"7\" data-sub-start=\"14\" data-sub-end=\"20\"><span style=\"font-size:10px;color:#888;margin-right:8px;\">Out[149]=</span></div><div class=\"wl-output-content\"><div class=\"vscode-wolfram-wllatex-prerendered\" data-page-width-em=\"37\" data-line-broken=\"1\" data-latex-b64=\"XGJlZ2lue2FsaWduZWR9CiAgJlxsYW5nbGVcIVxsdmVydCBcdGV4dHtFcnJvcn1cdG8gMi42NTE1ODU4NjM5NjY3ODgyODg3MzEyNTY5Mzg1MDE1OTMzOVx0aW1lcyAxMF57LTExfSBcXAogICYsXHRleHR7bkN1dH1cdG8gMjAwLFx0ZXh0e25DdXRBbHR9XHRvIDE4MCxcdGV4dHtoYXJtb25pYyBhbm9tYWx5IHRhZ3N9XHRvIDggXFwKICAmLFx0ZXh0e0NvbnRyaWJ1dGlvbiA9IC1Bbm9tYWx5Q29lZmZpY2llbnQgUG9seUdhbW1hWzAsbV19XHRvIFxtYXRocm17VHJ1ZX1ccnZlcnRcIVxyYW5nbGUKXGVuZHthbGlnbmVkfQ==\"><span class=\"katex-display\"><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:4.5241em;vertical-align:-2.0121em;\"></span><span class=\"mord\"><span class=\"mtable\"><span class=\"col-align-r\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:2.5121em;\"><span style=\"top:-4.5121em;\"><span class=\"pstrut\" style=\"height:2.8641em;\"></span><span class=\"mord\"></span></span><span style=\"top:-3.0121em;\"><span class=\"pstrut\" style=\"height:2.8641em;\"></span><span class=\"mord\"></span></span><span style=\"top:-1.5121em;\"><span class=\"pstrut\" style=\"height:2.8641em;\"></span><span class=\"mord\"></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:2.0121em;\"><span></span></span></span></span></span><span class=\"col-align-l\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:2.5121em;\"><span style=\"top:-4.6479em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\"></span><span class=\"mopen\">⟨</span><span class=\"mspace\" style=\"margin-right:-0.1667em;\"></span><span class=\"mopen\">∣</span><span class=\"mord text\"><span class=\"mord\">Error</span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">→</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mord\">2.65158586396678828873125693850159339</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mord\">1</span><span class=\"mord\"><span class=\"mord\">0</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8641em;\"><span style=\"top:-3.113em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mtight\">11</span></span></span></span></span></span></span></span></span></span></span><span style=\"top:-3.1479em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\"></span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord text\"><span class=\"mord\">nCut</span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">→</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mord\">200</span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord text\"><span class=\"mord\">nCutAlt</span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">→</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mord\">180</span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord text\"><span class=\"mord\">harmonic anomaly tags</span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">→</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mord\">8</span></span></span><span style=\"top:-1.6479em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\"></span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord text\"><span class=\"mord\">Contribution = -AnomalyCoefficient PolyGamma[0,m]</span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">→</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mord\"><span class=\"mord mathrm\">True</span></span><span class=\"mclose\">∣</span><span class=\"mspace\" style=\"margin-right:-0.1667em;\"></span><span class=\"mclose\">⟩</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:2.0121em;\"><span></span></span></span></span></span></span></span></span></span></span></span></div></div></div>",
+       "mime": "x-application/wolfram-language-html"
+      },
+      {
+       "data": "Out[149]= \\begin{aligned}\n  &\\langle\\!\\lvert \\text{Error}\\to 2.65158586396678828873125693850159339\\times 10^{-11} \\\\\n  &,\\text{nCut}\\to 200,\\text{nCutAlt}\\to 180,\\text{harmonic anomaly tags}\\to 8 \\\\\n  &,\\text{Contribution = -AnomalyCoefficient PolyGamma[0,m]}\\to \\mathrm{True}\\rvert\\!\\rangle\n\\end{aligned}",
+       "mime": "text/plain"
+      }
+     ],
+     "id": "9fd4c9a6-a4ee-4e14-baa1-d3583e58153a"
+    }
+   ],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "(*build bilinear product*)\nClearAll[𝕓]\n𝕓[ϕ_,h_,tϕ_,th_] :=𝕓[ϕ,h,tϕ,th]= bilinearProduct[sol[ϕ,h], sol[tϕ,th], 1, \"ErrorEstimate\" -> True][\"Value\"];",
+   "languageId": "wolfram",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "cA = sol[ϕA, hA][\"SolveOnshell\"][{},\n  \"MaxIterations\" -> 30, \"TargetPrecision\" ->30,\n  \"EvalPoints\" -> {I/3, I/5}][\"c\"]\n\ncB = sol[ϕB, hB][\"SolveOnshell\"][{},\n  \"MaxIterations\" -> 30, \"TargetPrecision\" -> 30,\n  \"EvalPoints\" -> {I/3, I/5}][\"c\"]  ",
+   "languageId": "wolfram",
+   "outputs": [
+    {
+     "items": [
+      {
+       "data": "<div class=\"wl-output-block\"><div class=\"wl-output-header\" style=\"display:flex;align-items:center;gap:6px;width:100%;min-height:22px;\" data-session-epoch=\"436731\" data-output-id=\"16\" data-out-n=\"150\" data-sub-idx=\"0\" data-output-format=\"WLLatex\" data-output-is-graphics=\"0\" data-cell-idx=\"9\" data-sub-start=\"0\" data-sub-end=\"2\"><span style=\"font-size:10px;color:#888;margin-right:8px;\">Out[150]=</span></div><div class=\"wl-output-content\"><div class=\"vscode-wolfram-wllatex-prerendered\" data-page-width-em=\"37\" data-latex-b64=\"MC44MDY2NjA1MTk2OTM5MzkxMDIwNDc1NTQ5NTE4NjE1MzA0MTQ5MjQzNDI2NTI5MTQ3NiswLlx0aW1lcyAxMF57LTUwfVwsXG1hdGhybXtpfQ==\"><span class=\"katex-display\"><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.7278em;vertical-align:-0.0833em;\"></span><span class=\"mord\">0.80666051969393910204755495186153041492434265291476</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7278em;vertical-align:-0.0833em;\"></span><span class=\"mord\">0.</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8641em;\"></span><span class=\"mord\">1</span><span class=\"mord\"><span class=\"mord\">0</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8641em;\"><span style=\"top:-3.113em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mtight\">50</span></span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord mathrm\">i</span></span></span></span></span></div></div></div>",
+       "mime": "x-application/wolfram-language-html"
+      },
+      {
+       "data": "Out[150]= 0.80666051969393910204755495186153041492434265291476+0.\\times 10^{-50}\\,\\mathrm{i}",
+       "mime": "text/plain"
+      }
+     ],
+     "id": "a9374f0b-a892-4301-b9b3-dd7ce22edcb5"
+    },
+    {
+     "items": [
+      {
+       "data": "<div class=\"wl-output-block\"><div class=\"wl-output-header\" style=\"display:flex;align-items:center;gap:6px;width:100%;min-height:22px;\" data-session-epoch=\"436731\" data-output-id=\"17\" data-out-n=\"151\" data-sub-idx=\"1\" data-output-format=\"WLLatex\" data-output-is-graphics=\"0\" data-cell-idx=\"9\" data-sub-start=\"4\" data-sub-end=\"6\"><span style=\"font-size:10px;color:#888;margin-right:8px;\">Out[151]=</span></div><div class=\"wl-output-content\"><div class=\"vscode-wolfram-wllatex-prerendered\" data-page-width-em=\"37\" data-latex-b64=\"MC44MjYxNDE3NTU4OTE2NDE2NDIwODI3MDkxMDQyMTkwMTc0NjM2ODAyNDYxMjI4ODcwOSswLlx0aW1lcyAxMF57LTUwfVwsXG1hdGhybXtpfQ==\"><span class=\"katex-display\"><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.7278em;vertical-align:-0.0833em;\"></span><span class=\"mord\">0.82614175589164164208270910421901746368024612288709</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7278em;vertical-align:-0.0833em;\"></span><span class=\"mord\">0.</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8641em;\"></span><span class=\"mord\">1</span><span class=\"mord\"><span class=\"mord\">0</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8641em;\"><span style=\"top:-3.113em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">−</span><span class=\"mord mtight\">50</span></span></span></span></span></span></span></span></span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord mathrm\">i</span></span></span></span></span></div></div></div>",
+       "mime": "x-application/wolfram-language-html"
+      },
+      {
+       "data": "Out[151]= 0.82614175589164164208270910421901746368024612288709+0.\\times 10^{-50}\\,\\mathrm{i}",
+       "mime": "text/plain"
+      }
+     ],
+     "id": "314a1c8f-0638-443e-a8cd-83fec00e801c"
+    }
+   ],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "ClearAll[resum];\nresum[ϕA,ϕB]=Sum[{1,cA}[[a]]𝕓[ϕA,hA,ϕB,hB][[a,b]]𝕓[-ϕB,hB,-ϕA,hA][[b,a]]{1,cB}[[b]],{a,2},{b,2}];\nresum[ϕA,-ϕB]=Sum[{1,cA}[[a]]𝕓[ϕA,hA,-ϕB,hB][[a,b]]𝕓[ϕB,hB,-ϕA,hA][[b,a]]{1,cB}[[b]],{a,2},{b,2}];",
+   "languageId": "wolfram",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "(* Build table from all memoized values in resum via DownValues *)\nrows = Table[\n  { dv[[1, 1, 1]], \n    dv[[1, 1, 2]], \n    dv[[2]] //N//Chop\n  }, \n  {dv, DownValues[resum]}\n];",
+   "languageId": "wolfram",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "Grid[\n    Prepend[SortBy[rows /. HoldPattern[x_] :> x, {First, #[[2]]&}], {\"ϕA\", \"ϕB\", \"resum[ϕA,ϕB]\"}],\n    Frame -> All,\n    Alignment -> Left\n]",
+   "languageId": "wolfram",
+   "outputs": [
+    {
+     "items": [
+      {
+       "data": "<div class=\"wl-output-block\"><div class=\"wl-output-header\" style=\"display:flex;align-items:center;gap:6px;width:100%;min-height:22px;\" data-session-epoch=\"384176\" data-output-id=\"11\" data-out-n=\"56\" data-sub-idx=\"0\" data-output-format=\"WLLatex\" data-output-is-graphics=\"0\" data-cell-idx=\"12\" data-sub-start=\"0\" data-sub-end=\"4\"><span style=\"font-size:10px;color:#888;margin-right:8px;\">Out[56]=</span></div><div class=\"wl-output-content\"><div class=\"vscode-wolfram-wllatex-prerendered\" data-page-width-em=\"43\" data-latex-b64=\"XGJlZ2lue2FycmF5fXt8Y3xjfGN8fVxobGluZVx0ZXh0eyRccGhpJEF9ICYgXHRleHR7JFxwaGkkQn0gJiBcdGV4dHtyZXN1bVskXHBoaSRBLCRccGhpJEJdfVxcXGhsaW5lXGZyYWN7MX17MTB9ICYgLVxmcmFjezF9ezIwfSAmIC00LjQ4NjQ5MjM2MTc3MzQ4XFxcaGxpbmVcZnJhY3sxfXsxMH0gJiBcZnJhY3sxfXsyMH0gJiAtNC4xMjU2MDQ5MTM1NjQwODZcXFxobGluZVxlbmR7YXJyYXl9\"><span class=\"katex-display\"><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:3.6502em;vertical-align:-1.5551em;\"></span><span class=\"mord\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:2.0951em;\"><span style=\"top:-4.0551em;\"><span class=\"pstrut\" style=\"height:4.0551em;\"></span><span class=\"mtable\"><span class=\"vertical-separator\" style=\"height:3.6102em;border-right-width:0.04em;border-right-style:solid;margin:0 -0.02em;vertical-align:-1.5551em;\"></span><span class=\"arraycolsep\" style=\"width:0.5em;\"></span><span class=\"col-align-c\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:2.0551em;\"><span style=\"top:-4.2151em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord mathnormal\">ϕ</span><span class=\"mord\">A</span></span></span></span><span style=\"top:-3.01em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8451em;\"><span style=\"top:-2.655em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">10</span></span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.394em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">1</span></span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.345em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span></span></span><span style=\"top:-1.8049em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8451em;\"><span style=\"top:-2.655em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">10</span></span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.394em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">1</span></span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.345em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.5551em;\"><span></span></span></span></span></span><span class=\"arraycolsep\" style=\"width:0.5em;\"></span><span class=\"vertical-separator\" style=\"height:3.6102em;border-right-width:0.04em;border-right-style:solid;margin:0 -0.02em;vertical-align:-1.5551em;\"></span><span class=\"arraycolsep\" style=\"width:0.5em;\"></span><span class=\"col-align-c\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:2.0551em;\"><span style=\"top:-4.2151em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord mathnormal\">ϕ</span><span class=\"mord\">B</span></span></span></span><span style=\"top:-3.01em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">−</span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8451em;\"><span style=\"top:-2.655em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">20</span></span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.394em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">1</span></span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.345em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span></span></span><span style=\"top:-1.8049em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8451em;\"><span style=\"top:-2.655em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">20</span></span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.394em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"sizing reset-size6 size3 mtight\"><span class=\"mord mtight\"><span class=\"mord mtight\">1</span></span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.345em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.5551em;\"><span></span></span></span></span></span><span class=\"arraycolsep\" style=\"width:0.5em;\"></span><span class=\"vertical-separator\" style=\"height:3.6102em;border-right-width:0.04em;border-right-style:solid;margin:0 -0.02em;vertical-align:-1.5551em;\"></span><span class=\"arraycolsep\" style=\"width:0.5em;\"></span><span class=\"col-align-c\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:2.0551em;\"><span style=\"top:-4.2151em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord text\"><span class=\"mord\">resum[</span><span class=\"mord mathnormal\">ϕ</span><span class=\"mord\">A,</span><span class=\"mord mathnormal\">ϕ</span><span class=\"mord\">B]</span></span></span></span><span style=\"top:-3.01em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">−</span><span class=\"mord\">4.48649236177348</span></span></span><span style=\"top:-1.8049em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">−</span><span class=\"mord\">4.125604913564086</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.5551em;\"><span></span></span></span></span></span><span class=\"arraycolsep\" style=\"width:0.5em;\"></span><span class=\"vertical-separator\" style=\"height:3.6102em;border-right-width:0.04em;border-right-style:solid;margin:0 -0.02em;vertical-align:-1.5551em;\"></span></span></span><span style=\"top:-2.5em;\"><span class=\"pstrut\" style=\"height:4.0551em;\"></span><span class=\"hline\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.7051em;\"><span class=\"pstrut\" style=\"height:4.0551em;\"></span><span class=\"hline\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-4.9102em;\"><span class=\"pstrut\" style=\"height:4.0551em;\"></span><span class=\"hline\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-6.1102em;\"><span class=\"pstrut\" style=\"height:4.0551em;\"></span><span class=\"hline\" style=\"border-bottom-width:0.04em;\"></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.5551em;\"><span></span></span></span></span></span></span></span></span></span></div></div></div>",
+       "mime": "x-application/wolfram-language-html"
+      },
+      {
+       "data": "Out[56]= \\begin{array}{|c|c|c|}\\hline\\text{$\\phi$A} & \\text{$\\phi$B} & \\text{resum[$\\phi$A,$\\phi$B]}\\\\\\hline\\frac{1}{10} & -\\frac{1}{20} & -4.48649236177348\\\\\\hline\\frac{1}{10} & \\frac{1}{20} & -4.125604913564086\\\\\\hline\\end{array}",
+       "mime": "text/plain"
+      }
+     ],
+     "id": "fa062c8c-ca2e-4ecb-a5b4-cce0484529e8"
+    }
+   ],
+   "metadata": {}
+  },
+  {
+   "kind": 1,
+   "value": "## Check Against Exact Answer",
+   "languageId": "markdown",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 1,
+   "value": "We are now evaluating the CFT-wavefunction integral, the exact answer takes the form\n$$\n    <<\\psi_{A},\\psi_{B}>> = \\frac{\\chi^{\\frac{1}{4}}\\dot{\\chi}^{\\frac{1}{4}}}{[\\lambda_{A}-\\lambda_{B}]^{1/2}}\\left(c_{h} \\mathcal{F}_{h_{A},h_{B}}\\left(\\chi\\right) \\mathcal{F}_{\\dot{h}_{A},\\dot{h}_{B}}\\left(\\dot{\\chi}\\right)+ c_{-h}\\mathcal{F}_{-h_{A},-h_{B}}\\left(\\chi\\right) \\mathcal{F}_{-\\dot{h}_{A},-\\dot{h}_{B}}\\left(\\dot{\\chi}\\right)\\right)\n$$\n\nwhere\n$$\n\\mathcal{F}_{h_A,h_{B}}(\\chi) = \\chi^{\\frac{h_{A}+h_{B}}{2}}{}_2F_{1}\\left(\\frac{1}{4}+h_{A},\\frac{1}{4}+h_{B},1+h_{A}+h_{B}\\right)\\,,\n\\quad\nc_{h} = \\frac{\\Gamma[\\frac{3}{4}+\\dot{h}_{A}]\\Gamma[\\frac{3}{4}+\\dot{h}_{B}]\\Gamma[-\\dot{h}_{A}-\\dot{h}_{B}]}{\\Gamma[\\frac{1}{4}-h_{A}]\\Gamma[\\frac{1}{4}-h_{B}\\Gamma[1+h_{A}+h_{B}]]}\n$$\n",
+   "languageId": "markdown",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "(*Definition of ℱ*)\nℱ[h1_, h2_, x_] := x^((h1 + h2) / 2) Hypergeometric2F1[1 / 4 + h1, 1 / 4 + h2, 1 + h1 + h2, x]\n(*Definition of c_h*)\nch[hA_, hAd_, hB_, hBd_] := (Gamma[3 / 4 + hAd] Gamma[3 / 4 + hBd] Gamma[-hAd - hBd]) / (Gamma[1 / 4 - hA] Gamma[1 / 4 - hB] Gamma[1 + hA + hB]);\n\n(*Definition of χ*)\nχχ[ϕ1_, ϕ2_] := ((Exp[I ϕ1] - Exp[I ϕ2]) / (Exp[I ϕ1] Exp[I ϕ2] - 1))^2;\n(*Definition of dot[χ]*)\nχχb[ϕ1_, ϕ2_] := ((Exp[-I ϕ1] - Exp[-I ϕ2]) / (Exp[-I ϕ1] Exp[-I ϕ2] - 1))^2;\n\n(*Full Expression*)\nfull[ϕ1_, ϕ2_, hA_, hAd_, hB_, hBd_] :=\n    (χχ[ϕ1, ϕ2]^(1 / 4) χχb[ϕ1, ϕ2]^(1 / 4))\n    / Sqrt[(Exp[I ϕ1] - Exp[I ϕ2]) (Exp[-I ϕ1] - Exp[-I ϕ2])] (\n        ch[hA, hAd, hB, hBd] ℱ[hA, hB, χχ[ϕ1, ϕ2]] ℱ[hAd, hBd, χχb[ϕ1, ϕ2]]\n        + ch[-hA, -hAd, -hB, -hBd] ℱ[-hA, -hB, χχ[ϕ1, ϕ2]] ℱ[-hAd, -hBd, χχb[ϕ1, ϕ2]]\n    );\n\nnorm[ϕ_, hh_] =\n    (\n        Sqrt[π] (\n            (-1)^(1 / 4) E^(I hh π) (1 - 1 / λλ^2)^(1 / 4 - hh) (1 - λλ^2)^(1 / 4 - hh) (\n                -cc (1 - 1 / λλ^2)^(2 hh) (1 - λλ^2)^(2 hh) Gamma[3 / 4 - hh]^2 + I Gamma[3 / 4 + hh]^2\n            )\n        )\n    )\n    / (I (Gamma[3 / 4 - hh]^2 Gamma[3 / 4 + hh]^2))\n    /. λλ -> Exp[I ϕ];\n",
+   "languageId": "wolfram",
+   "outputs": [],
+   "metadata": {}
+  },
+  {
+   "kind": 2,
+   "value": "N[full[ϕA, -ϕB, hA, hA, hB, hB],50]N[(norm[ϕA, hA]/.cc->cA)]N[(norm[ϕB, hB]/.cc->cB)]//Chop\n\nN[full[ϕA, -ϕB, hA, hA, -hB, -hB],50]N[(norm[ϕA, hA]/.cc->cA)]N[(norm[ϕB, hB]/.cc->cB)]//Chop",
+   "languageId": "wolfram",
+   "outputs": [
+    {
+     "items": [
+      {
+       "data": "<div class=\"wl-output-block\"><div class=\"wl-output-header\" style=\"display:flex;align-items:center;gap:6px;width:100%;min-height:22px;\" data-session-epoch=\"384176\" data-output-id=\"5\" data-out-n=\"42\" data-sub-idx=\"0\" data-output-format=\"WLLatex\" data-output-is-graphics=\"0\" data-cell-idx=\"16\" data-sub-start=\"0\" data-sub-end=\"0\"><span style=\"font-size:10px;color:#888;margin-right:8px;\">Out[42]=</span></div><div class=\"wl-output-content\"><div class=\"vscode-wolfram-wllatex-prerendered\" data-page-width-em=\"44\" data-latex-b64=\"LTQuMTI1NjA0OTEzNTY0MDc3\"><span class=\"katex-display\"><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.7278em;vertical-align:-0.0833em;\"></span><span class=\"mord\">−</span><span class=\"mord\">4.125604913564077</span></span></span></span></span></div></div></div>",
+       "mime": "x-application/wolfram-language-html"
+      },
+      {
+       "data": "Out[42]= -4.125604913564077",
+       "mime": "text/plain"
+      }
+     ],
+     "id": "7ce372fc-b50e-400f-9a51-93057e263f3f"
+    },
+    {
+     "items": [
+      {
+       "data": "<div class=\"wl-output-block\"><div class=\"wl-output-header\" style=\"display:flex;align-items:center;gap:6px;width:100%;min-height:22px;\" data-session-epoch=\"384176\" data-output-id=\"6\" data-out-n=\"43\" data-sub-idx=\"1\" data-output-format=\"WLLatex\" data-output-is-graphics=\"0\" data-cell-idx=\"16\" data-sub-start=\"2\" data-sub-end=\"2\"><span style=\"font-size:10px;color:#888;margin-right:8px;\">Out[43]=</span></div><div class=\"wl-output-content\"><div class=\"vscode-wolfram-wllatex-prerendered\" data-page-width-em=\"44\" data-latex-b64=\"LTQuNDg2NDkyMzYxNzczNDc=\"><span class=\"katex-display\"><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.7278em;vertical-align:-0.0833em;\"></span><span class=\"mord\">−</span><span class=\"mord\">4.48649236177347</span></span></span></span></span></div></div></div>",
+       "mime": "x-application/wolfram-language-html"
+      },
+      {
+       "data": "Out[43]= -4.48649236177347",
+       "mime": "text/plain"
+      }
+     ],
+     "id": "e5c5cca6-616a-4d84-8369-28026737f68e"
+    }
+   ],
+   "metadata": {}
+  }
+ ],
+ "metadata": {}
+}

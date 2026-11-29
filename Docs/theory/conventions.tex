@@ -1,0 +1,499 @@
+\documentclass[12pt]{article}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{hyperref}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+
+\newcommand{\qup}{q^{\uparrow}}
+\newcommand{\qdn}{q^{\downarrow}}
+\newcommand{\Om}{\Omega}
+\newcommand{\Omhalf}{\dot{\Omega}}
+
+\title{BaxterSolver 2D --- Conventions and Key Formulae}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% ============================================================
+\section{Setup and parameters}
+% ============================================================
+
+A spin chain of length $J$ is specified by
+\begin{itemize}
+  \item \textbf{Sites}: rapidities $\theta_1,\ldots,\theta_J$ and spins $s_1,\ldots,s_J$ with $s_a \in (0,1)$.
+  \item \textbf{Twist}: $\phi \in \mathbb{R}$ (momentum).
+  \item \textbf{Coupling}: $h \in \mathbb{C}$ (magnetic-like coupling).
+  \item \textbf{Free parameters}: $a_{\rm free} = \{a_0,\ldots,a_{J-2}\}$ entering the Baxter polynomials.
+  \item \textbf{Numerical}: \texttt{maxN}, \texttt{nshift}, \texttt{Ndig} controlling precision.
+\end{itemize}
+
+% ============================================================
+\section{Baxter equation}
+% ============================================================
+
+The Baxter $TQ$-equation is
+\begin{equation}\label{eq:baxter}
+  P^+(u)\,q(u+i) \;-\; t(u)\,q(u) \;+\; P^-(u)\,q(u-i) \;=\; 0,
+\end{equation}
+where $P^{\pm}(u)$ and $t(u)$ are polynomials in $u$:
+\begin{align}
+  P^+(u) &= \prod_{a=1}^{J}(u - \theta_a + is_a), \\
+  P^-(u) &= \prod_{a=1}^{J}(u - \theta_a - is_a), \\
+  t(u)   &= 2\cosh(\phi)\,u^J + \cdots \quad\text{(spectral polynomial of degree }J\text{)}.
+\end{align}
+The spectral polynomial $t(u)$ is determined by $\phi$, $h$, and $a_{\rm free}$ via the
+condition that \eqref{eq:baxter} admits solutions with prescribed asymptotics.
+
+% ============================================================
+\section{Asymptotic $q$-functions}
+% ============================================================
+
+Two linearly independent solutions of \eqref{eq:baxter} are characterised by their
+large-$u$ behaviour:
+\begin{equation}
+  q^{(1)}(u) \;\sim\; e^{\phi u}\, u^{-h/2}\sum_{n=0}^{\infty} c_n^{(1)}\,u^{-n}, \qquad
+  q^{(2)}(u) \;\sim\; e^{-\phi u}\, u^{h/2}\sum_{n=0}^{\infty} c_n^{(2)}\,u^{-n},
+\end{equation}
+with $c_0^{(1,2)} = 1$ (normalisation).
+The coefficients $c_n^{(a)}$ are determined recursively from \eqref{eq:baxter}.
+
+% ============================================================
+\section{Connection matrix $\Omega$}
+% ============================================================
+
+Define the two-component vector of solutions
+\[
+  \qup(u) = \begin{pmatrix}q^{(1)}(u)\\ q^{(2)}(u)\end{pmatrix}
+\]
+computed by upshift recursion from the lower half-plane, and
+$\qdn(u)$ by downshift recursion from the upper half-plane.
+They are related by the \emph{connection matrix}
+\begin{equation}\label{eq:omega-def}
+  \qup(u) = \Om(u)\,\qdn(u), \qquad \Om(u) \in \mathrm{GL}(2,\mathbb{C}).
+\end{equation}
+
+\subsection{Fourier fit ansatz for $\Omega$}
+
+$\Om(u)$ is $1/i$-periodic in $u$ and has simple poles at
+$\theta_a + i(1-s_a)$ (arising from $P^+(u-i) \sim (u-\theta_a-i(1-s_a))$).
+Setting $w = e^{2\pi u}$ and $w_a = e^{2\pi(\theta_a - is_a)}$, each matrix entry is fitted as
+\begin{equation}\label{eq:omega-fit}
+  \Om_{ij}(u) = \frac{\displaystyle\sum_{n=0}^{J} b_n^{(ij)}\,w^n}
+                     {\displaystyle\prod_{a=1}^{J}(w - w_a)}.
+\end{equation}
+The $J+1$ coefficients $b_n^{(ij)}$ are determined by evaluating at $J+1$
+Wronskian points and solving a Vandermonde-like system.
+
+\subsection{Fit ansatz for $\Omega^{-1}$}
+
+$\Om^{-1}(u)$ has poles at the \emph{zeros} of $\det\Om$, which are at
+$\theta_a + is_a$ (see Section~\ref{sec:det}).  Setting
+$\tilde w_a = e^{2\pi(\theta_a + is_a)}$, each entry of $\Om^{-1}$ is fitted as
+\begin{equation}\label{eq:omegainv-fit}
+  (\Om^{-1})_{ij}(u) = \frac{\displaystyle\sum_{n=0}^{J} \tilde b_n^{(ij)}\,w^n}
+                             {\displaystyle\prod_{a=1}^{J}(w - \tilde w_a)}.
+\end{equation}
+The coefficients are obtained by evaluating $\mathrm{Inverse}[\Om(u_k)]$ at $J+1$ points
+and solving the same Vandermonde system.
+
+\textbf{Caution:} The old implementation assumed $\det\Om = 1$ and used the adjugate
+$\Om^{-1} = \bigl(\begin{smallmatrix}\Om_{22}&-\Om_{12}\\-\Om_{21}&\Om_{11}\end{smallmatrix}\bigr)$.
+This fails whenever $\det\Om \neq 1$ (e.g.\ non-half-integer spins).
+
+% ============================================================
+\section{Determinant of $\Omega$}\label{sec:det}
+% ============================================================
+
+The determinant of the connection matrix is a meromorphic function of $u$; it is
+$1/i$-periodic with poles at $\theta_a + i(1-s_a)$ and zeros at $\theta_a + is_a$.
+The unique (up to a constant) such function is
+\begin{equation}\label{eq:det-omega}
+  \boxed{
+  \det\Om(u) = C\,\prod_{a=1}^{J}
+    \frac{\sinh\pi(u - \theta_a - is_a)}
+         {\sinh\pi(u - \theta_a - i(1-s_a))},
+  }
+\end{equation}
+where the normalisation constant is fixed by the large-$u$ behaviour.
+Since $\det\Om \to 1$ as $\mathrm{Re}\,u\to+\infty$ (both solutions normalised to $e^{\pm\phi u}$),
+\begin{equation}\label{eq:det-C}
+  C = \prod_{a=1}^{J} e^{i\pi(2s_a - 1)}
+    = e^{-i\pi\sum_{a=1}^{J}(1-2s_a)}.
+\end{equation}
+
+\noindent\textbf{Special case: half-integer spins.}
+If all $s_a \in \{1/2,1\}$ then $e^{i\pi(2s_a-1)} = \pm 1$ and each ratio
+$\sinh(\cdots)/\sinh(\cdots)$ simplifies further; typically $C=1$ and $\det\Om\approx 1$
+numerically. This is why the adjugate formula worked for the standard chain.
+
+\noindent\textbf{Numerical verification.}
+Formula \eqref{eq:det-omega} was confirmed in \texttt{proto4.wb} (Section~7) with
+maximum relative error $\sim 2\times 10^{-18}$ for a two-site chain with
+$\theta=\{3/10,-1/4\}$, $s=\{1/11,3/11\}$, $\phi=3/5$, $h=11/10$.
+The constant $C = e^{-i\pi\cdot 14/11}$ is non-trivial in that example.
+
+% ============================================================
+\section{Analytic structure: poles of $\Omega$, $\Omega^{-1}$, $\qup$, $\qdn$}
+\label{sec:analytic}
+% ============================================================
+
+\subsection{Poles of $\Omega$}
+
+In the variable $w = e^{2\pi u}$ the connection matrix is a rational function
+with denominator $\prod_a(w - w_a)$, $w_a = e^{2\pi(\theta_a - is_a)}$.
+In the $u$-plane the corresponding poles are at
+\begin{equation}\label{eq:omega-poles}
+  u = \theta_a + i(1-s_a) + im, \quad m \in \mathbb{Z}.
+\end{equation}
+The \textbf{fundamental-strip pole} (with $0 < \mathrm{Im}\,u < 1$) is at
+$\theta_a + i(1-s_a)$, which lies inside the strip $\mathrm{Im}\,u \in (0,1)$
+whenever $s_a \in (0,1)$.
+
+\textbf{Physical origin.}  The poles arise from the denominator $P^+(v-i)$ in the
+upshift Wronskian: when $u = \theta_a - is_a + i = \theta_a + i(1-s_a)$ one has
+$P^+(u-i) = P^+(\theta_a - is_a) \ni ((\theta_a-is_a)-\theta_a+is_a) = 0$.
+
+\subsection{Poles of $\Omega^{-1}$}
+
+Since $\det\Om(u)$ vanishes at $\theta_a + is_a$ (cf.~Section~\ref{sec:det}),
+$\Om^{-1}$ has simple poles at
+\begin{equation}\label{eq:omegainv-poles}
+  u = \theta_a + is_a + im, \quad m \in \mathbb{Z}.
+\end{equation}
+The in-strip pole is at $\theta_a + is_a$ ($m = 0$), which lies inside the strip
+$\mathrm{Im}\,u \in (0,1)$ for $s_a \in (0,1)$.
+
+\textbf{Special case: $s_a = 1/2$.}  Then $\theta_a + is_a = \theta_a + i(1-s_a)$, so
+the $\Om$ and $\Om^{-1}$ poles coincide and $\det\Om = 1$ identically.  This is
+the standard half-integer spin situation.
+
+\subsection{Poles of $\qup$ (upper half-plane)}
+
+Since $\qup = \Om\,\qdn$ and $\qdn$ is analytic in the upper half-plane
+($\mathrm{Im}\,u > 0$, no poles there), the poles of $\qup$ in the UHP come entirely
+from $\Om$:
+\begin{equation}\label{eq:qup-poles}
+  u = \theta_a + i(1-s_a) + im, \quad m = 0, 1, 2, \ldots
+\end{equation}
+(only $m \geq 0$ contribute in the UHP).
+
+\textbf{Code convention.}  The array \texttt{resUp[[a, m+1, qi]]} stores the
+residue of q-function $qi$ of $\qup$ at
+\[
+  u_a^{(m)} = \theta_a + is_a + im, \quad m = 0,1,\ldots,\texttt{nshift},
+  \quad qi \in \{1,2\}.
+\]
+Note the offset: $\theta_a + is_a + im = \theta_a + i(1-s_a) + i(m-1+2s_a)$,
+so the physical in-strip pole ($m=0$ in~\eqref{eq:qup-poles}) maps to code index
+$m+1 = 1$.
+
+\subsection{Poles of $\qdn$ (lower half-plane)}
+
+Since $\qdn = \Om^{-1}\,\qup$ and $\qup$ is analytic in the lower half-plane,
+the poles of $\qdn$ in the LHP come entirely from $\Om^{-1}$:
+\begin{equation}\label{eq:qdn-poles}
+  u = \theta_a + is_a - im, \quad m = 1, 2, 3, \ldots
+\end{equation}
+(only $m \geq 1$ contribute in the LHP, i.e.\ $\mathrm{Im}\,u < 0$).
+The first LHP pole is at $\theta_a + i(s_a - 1)$.
+
+\textbf{Code convention.}  \texttt{resDown[[a, m, qi]]} stores the residue of
+$q$-function $qi$ of $\qdn$ at
+$\theta_a + is_a - im$, for $m = 1,\ldots,\texttt{nshift}$ and $qi \in \{1,2\}$.
+The first LHP pole ($m=1$, at $\theta_a+i(s_a-1)$) has array index 1.
+
+Contrast with \texttt{ResiduesUp}: \texttt{resDown[[a,m,qi]]} starts at $m=1$,
+while \texttt{resUp[[a,m+1,qi]]} starts at $m=0$ (in-strip pole at index 1).
+
+\subsection{Summary table}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{lll}
+\hline
+Object & Pole positions (in $u$-plane) & In-strip pole \\
+\hline
+$\Om$ & $\theta_a + i(1-s_a) + im$, $m\in\mathbb{Z}$ & $\theta_a + i(1-s_a)$ \\
+$\Om^{-1}$ & $\theta_a + is_a + im$, $m\in\mathbb{Z}$ & $\theta_a + is_a$ \\
+$\det\Om$ & poles at $\theta_a+i(1-s_a)$; zeros at $\theta_a+is_a$ & --- \\
+$\qup$ (UHP) & $\theta_a + i(1-s_a) + im$, $m=0,1,2,\ldots$ & $\theta_a+i(1-s_a)$ \\
+$\qdn$ (LHP) & $\theta_a + is_a - im$, $m=1,2,3,\ldots$ & $\theta_a+i(s_a-1)$ \\
+\hline
+\end{tabular}
+\end{center}
+
+% ============================================================
+\section{Residues}
+% ============================================================
+
+\subsection{Residues of $\Omega$}
+
+Near the pole $u = \theta_a + i(1-s_a)$:
+\begin{equation}
+  \Om(u) = \frac{R_a}{u - \theta_a - i(1-s_a)} + O(1),
+\end{equation}
+where $R_a$ is a $2\times 2$ matrix.
+The residue matrix is obtained from the fitted coefficients by
+\begin{equation}
+  R_a = \frac{1}{2\pi\,w_a} \cdot
+        \frac{\bigl(\sum_n b_n^{(ij)}\,w_a^n\bigr)}
+             {\prod_{b\neq a}(w_a - w_b)}.
+\end{equation}
+
+\subsection{Residues of $\Omega^{-1}$}
+
+Near the zero of $\det\Om$ at $u = \theta_a + is_a$:
+\begin{equation}
+  \Om^{-1}(u) = \frac{\tilde R_a}{u - \theta_a - is_a} + O(1),
+\end{equation}
+computed from \eqref{eq:omegainv-fit} by the same formula with $\tilde b, \tilde w$.
+
+\subsection{Residues of $q^{\uparrow/\downarrow}$}
+
+The pole positions and code indexing conventions are described in
+Section~\ref{sec:analytic}.  Residue data are stored as
+\texttt{sol["ResiduesUp"]} ($\qup$ poles in the UHP) and
+\texttt{sol["ResiduesDown"]} ($\qdn$ poles in the LHP).
+
+\textbf{Index summary.}
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{lll}
+\hline
+Array & Code index & Pole location \\
+\hline
+\texttt{resUp[[a, m+1, qi]]} & $m=0,1,\ldots,\texttt{nshift}$ & $\theta_a + i(1-s_a) + im$ \\
+\texttt{resDown[[a, m, qi]]} & $m=1,2,\ldots,\texttt{nshift}$ & $\theta_a + is_a - im$ \\
+\hline
+\end{tabular}
+\end{center}
+Here $a$ = site index ($1\ldots J$), $qi \in \{1,2\}$ = $q$-function index.
+Note the asymmetry: \texttt{resUp} starts at $m=0$ (in-strip pole, code index~1),
+while \texttt{resDown} starts at $m=1$ (first LHP pole, code index~1).
+
+\subsection{Residues of the bilinear pairing}
+\label{sec:bilinear-residues}
+
+For two solutions $\mathrm{solA}$, $\mathrm{solB}$ on the same chain there
+are two seed measures,
+\begin{align}
+ \mu^\downarrow_{\rm seed}(u)
+ &=\prod_{a=1}^{J}
+   \frac{\Gamma\!\bigl(-i(u-\theta_a)+s_a\bigr)}
+        {\Gamma\!\bigl(-i(u-\theta_a)+1-s_a\bigr)},
+ &
+ \mathcal I^{(k),\downarrow}_{ij}(u)
+ &=\mu^\downarrow_{\rm seed}(u)
+   q^{A,\downarrow}_i(u)q^{B,\uparrow}_j(u),\\
+ \mu^\uparrow_{\rm seed}(u)
+ &=\prod_{a=1}^{J}
+   \frac{\Gamma\!\bigl(i(u-\theta_a)+s_a\bigr)}
+        {\Gamma\!\bigl(i(u-\theta_a)+1-s_a\bigr)},
+ &
+ \mathcal I^{(k),\uparrow}_{ij}(u)
+ &=\mu^\uparrow_{\rm seed}(u)
+   q^{A,\uparrow}_i(u)q^{B,\downarrow}_j(u).
+\end{align}
+For the down measure, the lower tower starts at
+$\theta_k-is_k$ (a measure pole) and the upper tower starts at
+$\theta_k+i(1-s_k)$ (a $q^{B,\uparrow}$ pole).  For the up measure these are
+reflected: the upper tower starts at $\theta_k+is_k$ (a measure pole) and the
+lower tower starts at $\theta_k+i(s_k-1)$ (a $q^{B,\downarrow}$ pole).
+The package exposes the following standalone functions:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{ll}
+\hline
+Function & Returns \\
+\hline
+\texttt{bilinearResidues[solA,solB,k]}
+  & $\{\text{residuesNeg}, \text{residuesPos}\}$ — lists of $2{\times}2$ matrices on the grid \\
+\texttt{bilinearResiduesAsymptotic[solA,solB,k]}
+  & $\{\text{tailNeg}, \text{tailPos}\}$ — two \texttt{Function}s of $n$ \\
+\texttt{bilinearPoles[solA,solB,k]}
+  & $\{\{\text{resPos},\text{tailPos}\},\{\text{resNeg},\text{tailNeg}\}\}$ (analogous to \texttt{ResiduesUp/Down}) \\
+\texttt{bilinearProduct[solA,solB,k]}
+  & $2{\times}2$ matrix — selected pairing, with ambiguous tails marked \\
+\texttt{bilinearProduct[\ldots,"ErrorEstimate"$\to$True]}
+  & \texttt{Association} with keys \texttt{"Value"}, \texttt{"Error"}, \texttt{"nCut"}, \texttt{"nCutAlt"} \\
+\hline
+\end{tabular}
+\end{center}
+
+The public options of \texttt{bilinearProduct} are
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{lll}
+\hline
+Option & Values & Meaning \\
+\hline
+\texttt{"measure"} & \texttt{"down"}, \texttt{"up"}
+ & choose $\mu^\downarrow$ or $\mu^\uparrow$ \\
+\texttt{"qs"} & \texttt{"downup"}, \texttt{"updown"}
+ & choose $q_A^\downarrow q_B^\uparrow$ or $q_A^\uparrow q_B^\downarrow$ \\
+\texttt{"insertion"} & $r=0,\ldots,J$ & multiply the integrand by $u^r$ \\
+\texttt{"measureAt"} & subset of $\{1,\ldots,J\}$
+ & retain only those measure factors; it must contain $k$ \\
+\texttt{"paulNormalization"} & \texttt{False}, \texttt{True}
+ & optionally normalize the $n=0$ measure residue to one \\
+\texttt{"poles"} & \texttt{"down"}, \texttt{"up"}
+ & sum only the lower or upper half-plane tower \\
+ & \texttt{"sum"} & upper plus lower \\
+ & \texttt{"difference"} & upper minus lower \\
+\texttt{"ErrorEstimate"} & \texttt{False}, \texttt{True}
+ & optionally repeat at a smaller cutoff \\
+\hline
+\end{tabular}
+\end{center}
+The third positional argument should be read as \emph{poleSite}: it chooses
+the site whose pole tower is summed.  By contrast,
+\texttt{"measureAt"} chooses the site factors present in the measure product.
+The pole site must belong to that subset.  Thus, for $J=2$, poleSite $=1$
+is compatible with $\{1\}$ and $\{1,2\}$ but not with $\{2\}$; poleSite
+$=2$ is compatible with $\{2\}$ and $\{1,2\}$ but not with $\{1\}$.
+Repeated indices are invalid, while their ordering is immaterial.
+
+The defaults are \texttt{"measure"$\to$"down"},
+\texttt{"qs"$\to$"downup"}, \texttt{"insertion"$\to 0$},
+\texttt{"measureAt"$\to\{1,\ldots,J\}$},
+\texttt{"paulNormalization"$\to$False}, and
+\texttt{"poles"$\to$"sum"}, so a call without options has its original
+meaning.
+
+\paragraph{Zeta-regularized bilinear product.}
+The function \texttt{bilinearProduct} evaluates each half-plane contribution
+as a sum over its pole tower.  For the default down measure,
+\begin{equation}
+  B^{(k)}_{\downarrow,ij}
+  =\sum_{n=0}^{\infty}\operatorname{Res}_{u=\theta_k-is_k-in}
+     \mathcal I^{(k),\downarrow}_{ij}(u),\qquad
+  B^{(k)}_{\uparrow,ij}
+  =\sum_{n=1}^{\infty}\operatorname{Res}_{u=\theta_k-is_k+in}
+     \mathcal I^{(k),\downarrow}_{ij}(u).
+\end{equation}
+For the up measure the starting indices are exchanged: its upper measure-pole
+tower starts at $n=0$, while its lower $q^{B,\downarrow}$-pole tower starts at
+$n=1$.  The \texttt{"poles"} option returns $B_\downarrow$,
+$B_\uparrow$, $B_\uparrow+B_\downarrow$, or
+$B_\uparrow-B_\downarrow$.
+Each tower is evaluated by splitting its sum at a cutoff $n_{\mathrm{cut}}$ into a finite
+direct-residue part and an analytic tail.  The tail is conditionally
+convergent in $n$ but each monomial
+$e^{i n\phi}\,n^{\delta}$ admits the closed-form zeta regularization
+\begin{equation}
+  \sum_{n=m}^{\infty}e^{i n\phi}\,n^{\delta}
+  \;=\; e^{i m \phi}\,\Phi\!\bigl(e^{i\phi},\,-\delta,\,m\bigr),
+  \label{eq:lerch-tail}
+\end{equation}
+via the Lerch transcendent $\Phi$.  For exact rational $\phi$ the
+\texttt{LerchPhi} evaluates symbolically, so the full sum is high-precision
+and fast.  When the effective phase vanishes, the continuation is written
+explicitly as
+\begin{equation}
+  \sum_{n=m}^{\infty}n^\delta\ \widehat{=}\
+  \begin{cases}
+    \zeta(-\delta,m),&\delta\neq-1,\\
+    -\psi(m),&\delta=-1.
+  \end{cases}
+\end{equation}
+The second line is a finite-part convention, not a unique value: the harmonic
+sum has an additive scheme ambiguity.  Every nonzero zero-phase $1/n$ term is
+therefore returned as \texttt{FromHarmonicTail[data]}.  The chosen finite part
+is \texttt{data["Contribution"]}; a general scheme replaces it by
+\texttt{data["Contribution"] + C data["AnomalyCoefficient"]}.  This keeps the
+anomaly visible until it cancels in a determinant or scalar-product
+combination.
+
+The \texttt{"ErrorEstimate"} option recomputes the value at a
+smaller cutoff $n_{\mathrm{cut}}'\simeq 0.9\,n_{\mathrm{cut}}$ and reports
+$\max_{ij}|\mathcal{B}^{(k)}_{ij}(n_{\mathrm{cut}}) - \mathcal{B}^{(k)}_{ij}(n_{\mathrm{cut}}')|$
+as a conservative error proxy.
+
+The asymptotic tails have the same structure as the \texttt{ResiduesUp/Down}
+tails:
+\begin{equation}
+  \mathcal{B}^{(k)}_{ij}\!\bigl|_{\text{res at }\theta_k-is_k\pm in}
+  \;\sim\;\sum_{\alpha,\beta=\pm}
+     C^{\alpha\beta}_{ij}\,e^{i(\alpha\phi_A+\beta\phi_B)n}\,
+     n^{\Delta_{\alpha\beta}}
+     \Bigl(c^{(0)}_{\alpha\beta} + \frac{c^{(1)}_{\alpha\beta}}{n}
+           + \frac{c^{(2)}_{\alpha\beta}}{n^2} + \cdots\Bigr),
+\end{equation}
+expanded to order $\min(\texttt{maxN}_A,\texttt{maxN}_B)$ in $1/n$
+(same depth as \texttt{QLarge} and \texttt{ResiduesUp}).
+The residue of $\mu_k$ at $u=\theta_k-is_k+in$ is computed via the
+reflection formula
+$\operatorname{Res}\mu_k = \bigl(\tfrac{i\sin 2\pi s_k}{\pi}\bigr)
+  \Gamma(2s_k+n)/\Gamma(n+1)$ times the regular product over $j\neq k$,
+which gives a clean Series expansion.  The factor $\Omega_A^{-1}$ at
+$\theta_k - i s_k$ is constant (by $i$-periodicity) and absorbed by
+matrix-vector multiplication before the Series is taken.
+
+% ============================================================
+\section{On-shell (gluing) condition}
+% ============================================================
+
+Two chains $(\phi,h,a)$ and $(-\phi, h+S, \dot a)$ are glued by the condition
+\begin{equation}\label{eq:gluing}
+  \Gamma\cdot\Om(u;\phi,h,a) = \bigl[\Gamma\cdot\Omhalf(u;-\phi,h+S,\dot a)\bigr]^{\!\top},
+  \qquad \Gamma = \operatorname{diag}(1,c),
+\end{equation}
+where $S = \sum_a s_a \in\mathbb{Z}$ is the total spin (option \texttt{"Spin"}),
+$\dot h = h + S$, and $c\in\mathbb{C}$ is the normalisation.
+The dot-chain has quasimomentum $-\phi$ and dimension $\dot h$.
+The unknowns are $(\dot a_0,\ldots,\dot a_{J-2}, c)$.
+
+\subsection{Numerical implementation: OO API}
+
+\texttt{sol["SolveOnshell"][aFreeDotIni, opts]} solves the gluing condition
+by Levenberg-Marquardt (LM, default \texttt{"Method"->"LM"}).
+$c$ is eliminated analytically inside LM — no initial guess for $c$ is needed.
+\texttt{aFreeDotIni} (list of length $J-1$) is the only positional argument;
+\texttt{sol["aFree"]} is a natural starting point.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{lll}
+\hline
+Option & Default & Meaning \\
+\hline
+\texttt{"Spin"}            & \texttt{0}         & Integer $S$; sets $\dot h = h+S$ \\
+\texttt{"MaxIterations"}   & \texttt{10}        & Iteration cap \\
+\texttt{"TargetPrecision"} & \texttt{20}        & Stop when $\|F\|<10^{-p}$ \\
+\texttt{"EvalPoints"}      & \texttt{Automatic} & $u$-values for gluing residuals (auto-sized) \\
+\texttt{"FiniteDiffEps"}   & \texttt{Automatic} & FD step $\approx 10^{-\texttt{Ndig}/2}$ \\
+\texttt{"Method"}          & \texttt{"LM"}      & \texttt{"LM"}: LM with analytic $c$ elimination; \texttt{"Newton"}: plain Newton \\
+\hline
+\end{tabular}
+\end{center}
+
+Returns \texttt{<|"aFree", "aFreeDot", "c", "Iterations", "Residual", "GluingResiduals"|>}.
+A PASS requires gluing error $<10^{-17}$ (Stokes-line precision ceiling ${\sim}10^{-18}$).
+
+% ============================================================
+\section{Glossary of solver parameters}
+% ============================================================
+
+\begin{center}
+\begin{tabular}{lll}
+\hline
+Parameter & Type & Meaning \\
+\hline
+\texttt{maxN}  & Integer & Number of terms in large-$u$ asymptotic expansion \\
+\texttt{nshift} & Integer & Half-width of Matsubara grid ($2\,$\texttt{nshift}$+1$ points) \\
+\texttt{Ndig}  & Integer & Working precision in digits \\
+\texttt{phi}   & Real & Twist $\phi$ \\
+\texttt{h}     & Complex & Coupling $h$ \\
+\texttt{aFree} & List & Free polynomial parameters $\{a_0,\ldots,a_{J-2}\}$ \\
+\texttt{J}     & Integer & Chain length \\
+\texttt{thetas} & List & Site rapidities $\{\theta_1,\ldots,\theta_J\}$ \\
+\texttt{spins}  & List & Site spins $\{s_1,\ldots,s_J\}$ \\
+\hline
+\end{tabular}
+\end{center}
+
+\end{document}
